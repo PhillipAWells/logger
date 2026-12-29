@@ -1,13 +1,27 @@
-import { mkdir, mkdtemp, readdir, readFile, rm, stat, symlink, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, readFile, rename, rm, stat, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { LoggerError } from '../src/errors.js';
 import { ResolveFileOptions, type IFileTransportOptions, type TResolvedRotation } from '../src/file/options.js';
 import { FileRotationError, RotateFiles } from '../src/file/rotation.js';
+
+vi.mock('node:fs/promises', async (importOriginal) => {
+	const actual = await importOriginal<typeof import('node:fs/promises')>();
+	return { ...actual, rename: vi.fn(actual.rename) };
+});
+
+const actualRename = (await vi.importActual<typeof import('node:fs/promises')>('node:fs/promises')).rename;
+
+/** Makes `rename` fail like a file held by another program, for the pairs that `fails` selects. */
+function lock(fails: (from: string, to: string) => boolean): void {
+	vi.mocked(rename).mockImplementation((from, to) =>
+		fails(String(from), String(to)) ? Promise.reject(Object.assign(new Error('busy'), { code: 'EBUSY' })) : actualRename(from, to),
+	);
+}
 
 // POSIX modes do not exist on Windows, and creating links there needs extra privileges.
 const windows = process.platform === 'win32';
@@ -20,7 +34,10 @@ beforeEach(async () => {
 	file = join(directory, 'app.log');
 });
 
-afterEach(() => rm(directory, { recursive: true, force: true }));
+afterEach(async () => {
+	vi.mocked(rename).mockImplementation(actualRename);
+	await rm(directory, { recursive: true, force: true });
+});
 
 const rotation = (overrides: Partial<TResolvedRotation> = {}): TResolvedRotation => ({
 	maxFileSize: 1024,
@@ -38,6 +55,8 @@ async function rotate(content: string, options = rotation()): Promise<void> {
 
 const names = async (): Promise<string[]> => (await readdir(directory)).sort();
 const text = (name: string): Promise<string> => readFile(join(directory, name), 'utf8');
+const contents = async (): Promise<Record<string, string>> =>
+	Object.fromEntries(await Promise.all((await names()).map(async (name) => [name, await text(name)] as const)));
 
 describe('ResolveFileOptions', () => {
 	it('has the documented defaults', () => {
@@ -75,6 +94,38 @@ describe('RotateFiles', () => {
 		for (const content of ['1', '2', '3', '4']) await rotate(content);
 		expect(await names()).toEqual(['app.log.1', 'app.log.2', 'app.log.3']);
 		expect(await Promise.all((await names()).map(text))).toEqual(['4', '3', '2']);
+	});
+
+	it.each([
+		['the log file', (from: string) => from === file],
+		['an archive', (from: string) => from === `${file}.1`],
+		['the move to the first archive', (from: string, to: string) => from !== file && to === `${file}.1` && from.endsWith('.rotating')],
+	])('loses nothing when renaming %s keeps failing', async (_, fails) => {
+		for (const content of ['1', '2', '3']) await rotate(content);
+		await writeFile(file, 'active');
+		const before = await contents();
+		lock(fails);
+		for (let attempt = 0; attempt < 5; attempt++) await expect(RotateFiles(file, rotation())).rejects.toThrow(FileRotationError);
+		expect(await contents()).toEqual(before);
+	});
+
+	it('loses nothing when a directory is in the place of the first archive', async () => {
+		await mkdir(`${file}.1`);
+		await writeFile(`${file}.2`, 'two');
+		await writeFile(`${file}.3`, 'three');
+		for (let attempt = 0; attempt < 5; attempt++) await expect(rotate('active')).rejects.toThrow(FileRotationError);
+		expect(await names()).toEqual(['app.log', 'app.log.1', 'app.log.2', 'app.log.3']);
+		expect([await text('app.log'), await text('app.log.2'), await text('app.log.3')]).toEqual(['active', 'two', 'three']);
+	});
+
+	it('overwrites nothing when undoing a failed rotation also fails', async () => {
+		for (const content of ['1', '2', '3']) await rotate(content);
+		await writeFile(file, 'active');
+		// Archive 1 cannot move up, and archive 2, already at 3, cannot move back.
+		lock((from, to) => from === `${file}.1` || (from === `${file}.3` && to === `${file}.2`));
+		await expect(RotateFiles(file, rotation())).rejects.toThrow(FileRotationError);
+		expect(Object.values(await contents()).sort()).toEqual(['1', '2', '3', 'active']);
+		expect(await text('app.log')).toBe('active');
 	});
 
 	it('leaves other files alone', async () => {

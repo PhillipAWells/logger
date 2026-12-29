@@ -188,7 +188,8 @@ class FileRotationError extends Error { readonly code: 'FILE_ROTATION_ERROR' }
 - `Ready` rejects when the path is a symbolic link, is not a regular file or cannot be opened. Later entries are then dropped and counted, with one report.
 - Writes are ordered. An entry that would take the waiting bytes past `maxQueuedBytes` is dropped and counted; this is reported once.
 - A file rotates before a write would take it past `maxFileSize`, and, with `daily`, on the first write of a new UTC day, including a file left from an earlier day. An empty file does not rotate.
-- Rotation shifts `<file>.N` and `<file>.N.gz` up by one, removes those past `maxArchives`, then renames the file to `<file>.1`. Only names of that form are touched. `maxTotalArchiveSize` then removes the oldest first.
+- Rotation renames the file to a temporary name, shifts `<file>.N` and `<file>.N.gz` up by one, renames the file to `<file>.1`, and only then removes the archives past `maxArchives`. Only archive names of that form are touched. `maxTotalArchiveSize` then removes the oldest first.
+- If a rename fails, the earlier ones are undone and no archive is removed. A file that cannot be renamed back, or an interrupted rotation, leaves a file ending in `.rotating` or `.expired`; the library does not read or remove it.
 - A rotation failure reaches `onError` as `FileRotationError` with the cause, and writing continues. Without `onError`, failures go to `console.error`. An `onError` that throws is contained.
 - `Flush` waits for queued writes. `Close` is idempotent; later entries are ignored. `Close` does not unregister the transport.
 

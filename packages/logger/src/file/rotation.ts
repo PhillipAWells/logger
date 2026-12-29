@@ -67,14 +67,40 @@ async function compress(source: string): Promise<void> {
 	await rm(source);
 }
 
+const unique = (path: string, kind: string): string => `${path}.${randomBytes(6).toString('hex')}.${kind}`;
+
+// The log file leaves its name first and no archive is deleted until it has become `<file>.1`,
+// so a rotation that fails, however often it is retried, loses nothing.
+async function shift(filePath: string, maxArchives: number): Promise<void> {
+	const active = unique(filePath, 'rotating');
+	await rename(filePath, active);
+	const moved: { readonly from: string; readonly to: string }[] = [];
+	const expired: string[] = [];
+	try {
+		for (const archive of await listArchives(filePath)) {
+			const drop = archive.index >= maxArchives;
+			const to = drop ? unique(archive.path, 'expired') : `${filePath}.${archive.index + 1}${archive.suffix}`;
+			await rename(archive.path, to);
+			moved.push({ from: archive.path, to });
+			if (drop) expired.push(to);
+		}
+		await rename(active, `${filePath}.1`);
+	} catch (error) {
+		try {
+			for (const { from, to } of moved.reverse()) await rename(to, from);
+		} catch {
+			// Stop here: undoing the earlier moves could overwrite the one that is stuck.
+		}
+		await rename(active, filePath);
+		throw error;
+	}
+	for (const path of expired) await rm(path);
+}
+
 /** Moves the closed log file into the archives. */
 export async function RotateFiles(filePath: string, rotation: TResolvedRotation): Promise<void> {
 	try {
-		for (const archive of await listArchives(filePath)) {
-			if (archive.index >= rotation.maxArchives) await rm(archive.path);
-			else await rename(archive.path, `${filePath}.${archive.index + 1}${archive.suffix}`);
-		}
-		await rename(filePath, `${filePath}.1`);
+		await shift(filePath, rotation.maxArchives);
 		if (rotation.gzip) await compress(`${filePath}.1`);
 		if (rotation.maxTotalArchiveSize > 0) await enforceTotalSize(filePath, rotation.maxTotalArchiveSize);
 	} catch (error) {
