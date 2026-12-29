@@ -1,6 +1,6 @@
 import { mkdir, mkdtemp, readdir, readFile, rm, stat, symlink, utimes, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { isAbsolute, join } from 'node:path';
+import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
@@ -48,11 +48,20 @@ describe('FileTransport', () => {
 		expect(await messages(join(directory, 'nested', 'app.log'))).toEqual(Array.from({ length: 50 }, (_, index) => String(index)));
 	});
 
-	it('resolves the path once and takes a formatter', async () => {
-		const { transport } = create({ formatter: new TextLogFormatter() });
-		void transport.OnPosted(entry());
-		await transport.Close();
-		expect(isAbsolute(file)).toBe(true);
+	it('resolves a relative path once, at construction, and takes a formatter', async () => {
+		const elsewhere = join(directory, 'elsewhere');
+		await mkdir(elsewhere);
+		const cwd = process.cwd();
+		try {
+			process.chdir(directory);
+			const { transport } = create({ filePath: 'app.log', formatter: new TextLogFormatter() });
+			process.chdir(elsewhere);
+			void transport.OnPosted(entry());
+			await transport.Close();
+		} finally {
+			process.chdir(cwd);
+		}
+		expect(await readdir(elsewhere)).toEqual([]);
 		expect(await readFile(file, 'utf8')).toBe('[2026-04-30T12:00:00.000Z] [INFO] m\n');
 	});
 
