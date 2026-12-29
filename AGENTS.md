@@ -31,7 +31,11 @@
 Structured logging with pluggable transports.
 
 - Check: `sh scripts/check.sh`
+- This repository is public: add no private names, hostnames, email addresses or local paths.
+- Keep `testdata/vectors` and the behaviour in `SPEC.md` in step; the vectors are shared by every language.
+- Use no Node API or type outside `packages/logger/src/file`.
+- Keep one version for the whole repository.
 
 ## Read on demand
 
-- `README.md`: before changing installation or usage.
+- `README.md` and `packages/logger/README.md`: before changing installation or usage.

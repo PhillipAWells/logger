@@ -1,0 +1,90 @@
+[
+  {
+    "name": "context and metadata",
+    "entry": { "timestamp": "2026-04-30T12:34:56.789Z", "level": "info", "context": ["my-app", "user-service"], "message": "User logged in", "metadata": { "userId": "123" } },
+    "expected": "[2026-04-30T12:34:56.789Z] [INFO] [my-app::user-service] User logged in {\"userId\":\"123\"}"
+  },
+  {
+    "name": "empty context and empty metadata",
+    "entry": { "timestamp": "2026-04-30T12:00:00.000Z", "level": "warn", "context": [], "message": "plain", "metadata": {} },
+    "expected": "[2026-04-30T12:00:00.000Z] [WARN] plain"
+  },
+  {
+    "name": "forged context prefix without context",
+    "entry": { "timestamp": "2026-04-30T12:00:00.000Z", "level": "info", "context": [], "message": "[fake] hi [there]", "metadata": {} },
+    "expected": "[2026-04-30T12:00:00.000Z] [INFO] \\x5bfake] hi [there]"
+  },
+  {
+    "name": "leading bracket with context",
+    "entry": { "timestamp": "2026-04-30T12:00:00.000Z", "level": "info", "context": ["a"], "message": "[kept] hi", "metadata": {} },
+    "expected": "[2026-04-30T12:00:00.000Z] [INFO] [a] [kept] hi"
+  },
+  {
+    "name": "brackets and control characters in context",
+    "entry": { "timestamp": "2026-04-30T12:00:00.000Z", "level": "info", "context": ["a] [FATAL] [b", "c\nd"], "message": "m\r\nn", "metadata": {} },
+    "expected": "[2026-04-30T12:00:00.000Z] [INFO] [a\\x5d \\x5bFATAL\\x5d \\x5bb::c\\nd] m\\r\\nn"
+  },
+  {
+    "name": "nested metadata with escapes",
+    "entry": { "timestamp": "2026-04-30T12:00:00.000Z", "level": "debug", "context": [], "message": "m", "metadata": { "a": { "b": ["x\ny", true, null, 1.5, ["z\u202e"]] }, "c": "q\"q" } },
+    "expected": "[2026-04-30T12:00:00.000Z] [DEBUG] m {\"a\":{\"b\":[\"x\\\\ny\",true,null,1.5,[\"z\\\\u{202e}\"]]},\"c\":\"q\\\"q\"}"
+  },
+  {
+    "name": "escaped key collision",
+    "entry": { "timestamp": "2026-04-30T12:00:00.000Z", "level": "info", "context": [], "message": "m", "metadata": { "a\\nb": "literal", "a\nb": "newline" } },
+    "expected": "[2026-04-30T12:00:00.000Z] [INFO] m {\"a\\\\nb\":\"literal\",\"a\\\\nb#2\":\"newline\"}"
+  },
+  {
+    "name": "depth cap",
+    "entry": { "timestamp": "2026-04-30T12:00:00.000Z", "level": "info", "context": [], "message": "m", "metadata": { "d1": { "d2": { "d3": { "d4": { "d5": { "d6": { "d7": { "d8": { "d9": { "d10": { "d11": "x" } } } } } } } } } } } },
+    "expected": "[2026-04-30T12:00:00.000Z] [INFO] m {\"d1\":{\"d2\":{\"d3\":{\"d4\":{\"d5\":{\"d6\":{\"d7\":{\"d8\":{\"d9\":{\"d10\":{}}}}}}}}}}}"
+  },
+  {
+    "name": "metadata excluded",
+    "options": { "includeMetadata": false },
+    "entry": { "timestamp": "2026-04-30T12:00:00.000Z", "level": "info", "context": [], "message": "m", "metadata": { "a": "b" } },
+    "expected": "[2026-04-30T12:00:00.000Z] [INFO] m"
+  },
+  {
+    "name": "color verbose",
+    "options": { "useColor": true },
+    "entry": { "timestamp": "2026-04-30T12:00:00.000Z", "level": "verbose", "context": ["c"], "message": "m", "metadata": {} },
+    "expected": "[2026-04-30T12:00:00.000Z] [\u001b[36mVERBOSE\u001b[0m] [c] m"
+  },
+  {
+    "name": "color debug",
+    "options": { "useColor": true },
+    "entry": { "timestamp": "2026-04-30T12:00:00.000Z", "level": "debug", "context": [], "message": "m", "metadata": {} },
+    "expected": "[2026-04-30T12:00:00.000Z] [\u001b[36mDEBUG\u001b[0m] m"
+  },
+  {
+    "name": "color info",
+    "options": { "useColor": true },
+    "entry": { "timestamp": "2026-04-30T12:00:00.000Z", "level": "info", "context": [], "message": "m", "metadata": {} },
+    "expected": "[2026-04-30T12:00:00.000Z] [\u001b[32mINFO\u001b[0m] m"
+  },
+  {
+    "name": "color warn",
+    "options": { "useColor": true },
+    "entry": { "timestamp": "2026-04-30T12:00:00.000Z", "level": "warn", "context": [], "message": "m", "metadata": {} },
+    "expected": "[2026-04-30T12:00:00.000Z] [\u001b[33mWARN\u001b[0m] m"
+  },
+  {
+    "name": "color error",
+    "options": { "useColor": true },
+    "entry": { "timestamp": "2026-04-30T12:00:00.000Z", "level": "error", "context": [], "message": "m", "metadata": {} },
+    "expected": "[2026-04-30T12:00:00.000Z] [\u001b[31mERROR\u001b[0m] m"
+  },
+  {
+    "name": "color fatal",
+    "options": { "useColor": true },
+    "entry": { "timestamp": "2026-04-30T12:00:00.000Z", "level": "fatal", "context": [], "message": "m", "metadata": {} },
+    "expected": "[2026-04-30T12:00:00.000Z] [\u001b[35mFATAL\u001b[0m] m"
+  },
+  {
+    "name": "silent is plain",
+    "options": { "useColor": true },
+    "entry": { "timestamp": "2026-04-30T12:00:00.000Z", "level": "silent", "context": [], "message": "m", "metadata": {} },
+    "expected": "[2026-04-30T12:00:00.000Z] [SILENT] m"
+  }
+]

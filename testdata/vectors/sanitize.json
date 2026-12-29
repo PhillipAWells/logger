@@ -1,0 +1,18 @@
+[
+  { "name": "unchanged ASCII", "input": "plain text [x] {y} \"z\" \\n", "expected": "plain text [x] {y} \"z\" \\n" },
+  { "name": "unchanged non-ASCII", "input": "caf\u00e9 \u65e5\u672c \ud83d\ude00", "expected": "caf\u00e9 \u65e5\u672c \ud83d\ude00" },
+  { "name": "empty", "input": "", "expected": "" },
+  { "name": "carriage return", "input": "a\rb", "expected": "a\\rb" },
+  { "name": "line feed", "input": "OK\n[FATAL] injected", "expected": "OK\\n[FATAL] injected" },
+  { "name": "C0", "input": "a\u0000b\tc\u001bd\u001f", "expected": "a\\x00b\\x09c\\x1bd\\x1f" },
+  { "name": "DEL and C1", "input": "a\u007fb\u0080c\u009fd", "expected": "a\\x7fb\\x80c\\x9fd" },
+  { "name": "soft hyphen", "input": "a\u00adb", "expected": "a\\xadb" },
+  { "name": "line separator", "input": "a\u2028b", "expected": "a\\u{2028}b" },
+  { "name": "paragraph separator", "input": "a\u2029b", "expected": "a\\u{2029}b" },
+  { "name": "right-to-left override", "input": "a\u202eb", "expected": "a\\u{202e}b" },
+  { "name": "zero width space", "input": "a\u200bb", "expected": "a\\u{200b}b" },
+  { "name": "byte order mark", "input": "\ufeffa", "expected": "\\u{feff}a" },
+  { "name": "tag character", "input": "a\udb40\udc41b", "expected": "a\\u{e0041}b" },
+  { "name": "Arabic number sign", "input": "\u0600", "expected": "\\u{600}" },
+  { "name": "neighbours outside the ranges", "input": "\u00a0\u00ae\u200a\u2010\u2027\u202f\u2065\u2070", "expected": "\u00a0\u00ae\u200a\u2010\u2027\u202f\u2065\u2070" }
+]
