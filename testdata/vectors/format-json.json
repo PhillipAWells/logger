@@ -1,0 +1,43 @@
+[
+  {
+    "name": "context and metadata",
+    "entry": { "timestamp": "2026-04-30T12:34:56.789Z", "level": "info", "context": ["my-app", "auth"], "message": "User logged in", "metadata": { "userId": "123" } },
+    "expected": "{\"timestamp\":\"2026-04-30T12:34:56.789Z\",\"level\":\"info\",\"context\":[\"my-app\",\"auth\"],\"message\":\"User logged in\",\"metadata\":{\"userId\":\"123\"}}"
+  },
+  {
+    "name": "empty context and empty metadata",
+    "entry": { "timestamp": "2026-04-30T12:00:00.000Z", "level": "warn", "context": [], "message": "plain", "metadata": {} },
+    "expected": "{\"timestamp\":\"2026-04-30T12:00:00.000Z\",\"level\":\"warn\",\"context\":[],\"message\":\"plain\",\"metadata\":{}}"
+  },
+  {
+    "name": "brackets are not escaped",
+    "entry": { "timestamp": "2026-04-30T12:00:00.000Z", "level": "info", "context": ["a]b"], "message": "[fake] hi", "metadata": {} },
+    "expected": "{\"timestamp\":\"2026-04-30T12:00:00.000Z\",\"level\":\"info\",\"context\":[\"a]b\"],\"message\":\"[fake] hi\",\"metadata\":{}}"
+  },
+  {
+    "name": "control characters and quotes",
+    "entry": { "timestamp": "2026-04-30T12:00:00.000Z", "level": "error", "context": ["c\nd"], "message": "m\n\"q\" \\ \udb40\udc41", "metadata": { "k\u200b": "v\u0007" } },
+    "expected": "{\"timestamp\":\"2026-04-30T12:00:00.000Z\",\"level\":\"error\",\"context\":[\"c\\\\nd\"],\"message\":\"m\\\\n\\\"q\\\" \\\\ \\\\u{e0041}\",\"metadata\":{\"k\\\\u{200b}\":\"v\\\\x07\"}}"
+  },
+  {
+    "name": "nested metadata",
+    "entry": { "timestamp": "2026-04-30T12:00:00.000Z", "level": "debug", "context": [], "message": "m", "metadata": { "a": { "b": [true, null, 1.5, { "c": "d" }], "e": {} }, "f": [] } },
+    "expected": "{\"timestamp\":\"2026-04-30T12:00:00.000Z\",\"level\":\"debug\",\"context\":[],\"message\":\"m\",\"metadata\":{\"a\":{\"b\":[true,null,1.5,{\"c\":\"d\"}],\"e\":{}},\"f\":[]}}"
+  },
+  {
+    "name": "escaped key collision",
+    "entry": { "timestamp": "2026-04-30T12:00:00.000Z", "level": "info", "context": [], "message": "m", "metadata": { "a\nb": "first", "a\\nb": "second", "a\\nb#2": "third" } },
+    "expected": "{\"timestamp\":\"2026-04-30T12:00:00.000Z\",\"level\":\"info\",\"context\":[],\"message\":\"m\",\"metadata\":{\"a\\\\nb\":\"first\",\"a\\\\nb#2\":\"second\",\"a\\\\nb#2#2\":\"third\"}}"
+  },
+  {
+    "name": "depth cap with arrays",
+    "entry": { "timestamp": "2026-04-30T12:00:00.000Z", "level": "info", "context": [], "message": "m", "metadata": { "a": [[[[[[[[[["x"]]]]]]]]]] } },
+    "expected": "{\"timestamp\":\"2026-04-30T12:00:00.000Z\",\"level\":\"info\",\"context\":[],\"message\":\"m\",\"metadata\":{\"a\":[[[[[[[[[[]]]]]]]]]]}}"
+  },
+  {
+    "name": "metadata excluded",
+    "options": { "includeMetadata": false },
+    "entry": { "timestamp": "2026-04-30T12:00:00.000Z", "level": "fatal", "context": [], "message": "m", "metadata": { "a": "b" } },
+    "expected": "{\"timestamp\":\"2026-04-30T12:00:00.000Z\",\"level\":\"fatal\",\"context\":[],\"message\":\"m\"}"
+  }
+]

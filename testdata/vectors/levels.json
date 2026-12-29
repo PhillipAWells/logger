@@ -1,0 +1,31 @@
+{
+  "valid": [
+    { "input": "verbose", "level": "verbose" },
+    { "input": "trace", "level": "verbose" },
+    { "input": "debug", "level": "debug" },
+    { "input": "info", "level": "info" },
+    { "input": "warn", "level": "warn" },
+    { "input": "warning", "level": "warn" },
+    { "input": "error", "level": "error" },
+    { "input": "fatal", "level": "fatal" },
+    { "input": "silent", "level": "silent" },
+    { "input": "off", "level": "silent" },
+    { "input": "VERBOSE", "level": "verbose" },
+    { "input": "  Trace  ", "level": "verbose" },
+    { "input": "\tWarning\r\n", "level": "warn" },
+    { "input": "OFF", "level": "silent" },
+    { "input": "\u00a0info\u2003", "level": "info" },
+    { "input": "\u0085debug", "level": "debug" }
+  ],
+  "invalid": [
+    { "input": "", "message": "invalid log level: " },
+    { "input": "nope", "message": "invalid log level: nope" },
+    { "input": "  Nope  ", "message": "invalid log level:   Nope  " },
+    { "input": "war n", "message": "invalid log level: war n" },
+    { "input": "x\ny", "message": "invalid log level: x\\ny" },
+    { "input": "\ufeffinfo", "message": "invalid log level: \\u{feff}info" },
+    { "input": "abcdefghijklmnopqrstuvwxyz012345", "message": "invalid log level: abcdefghijklmnopqrstuvwxyz012345" },
+    { "input": "abcdefghijklmnopqrstuvwxyz0123456789", "message": "invalid log level: abcdefghijklmnopqrstuvwxyz012345...[truncated]" },
+    { "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\u00e9b", "message": "invalid log level: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa...[truncated]" }
+  ]
+}

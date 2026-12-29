@@ -1,0 +1,37 @@
+[
+  {
+    "name": "context order is manager, logger, call",
+    "manager": { "context": ["app"], "metadata": {} },
+    "logger": { "context": ["auth", "session"], "metadata": {} },
+    "call": { "context": ["login"], "metadata": {} },
+    "expected": { "context": ["app", "auth", "session", "login"], "metadata": {} }
+  },
+  {
+    "name": "repeated context labels are kept",
+    "manager": { "context": ["app"], "metadata": {} },
+    "logger": { "context": ["app"], "metadata": {} },
+    "call": { "context": [], "metadata": {} },
+    "expected": { "context": ["app", "app"], "metadata": {} }
+  },
+  {
+    "name": "more specific value wins and the key keeps its first position",
+    "manager": { "context": [], "metadata": { "region": "manager", "service": "manager", "host": "manager" } },
+    "logger": { "context": [], "metadata": { "user": "logger", "service": "logger" } },
+    "call": { "context": [], "metadata": { "request": "call", "region": "call" } },
+    "expected": { "context": [], "metadata": { "region": "call", "service": "logger", "host": "manager", "user": "logger", "request": "call" } }
+  },
+  {
+    "name": "merge is shallow",
+    "manager": { "context": [], "metadata": { "tags": { "a": "x", "b": "y" } } },
+    "logger": { "context": [], "metadata": {} },
+    "call": { "context": [], "metadata": { "tags": { "c": "z" } } },
+    "expected": { "context": [], "metadata": { "tags": { "c": "z" } } }
+  },
+  {
+    "name": "null overrides a value",
+    "manager": { "context": [], "metadata": { "a": "x", "b": "y" } },
+    "logger": { "context": [], "metadata": { "a": null } },
+    "call": { "context": [], "metadata": {} },
+    "expected": { "context": [], "metadata": { "a": null, "b": "y" } }
+  }
+]
