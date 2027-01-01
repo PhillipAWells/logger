@@ -9,14 +9,14 @@ Structured logging with pluggable transports.
 
 | Package | Description |
 | --- | --- |
-| [`@pawells/logger`](packages/logger/README.md) | Structured logging for Node and the browser, with file logging in `@pawells/logger/file`. Version 5.0.0, not released yet. |
+| [`@pawells/logger`](packages/logger/README.md) | Structured logging for Node and the browser, with file logging in `@pawells/logger/file`. Dev builds of 5.0.0 only, so far. |
 
 ## Installation
 
-Once released:
+Install the dev build. Without `@dev` you get an empty placeholder until the first release.
 
 ```bash
-yarn add @pawells/logger
+yarn add @pawells/logger@dev
 ```
 
 To work on the repository:
