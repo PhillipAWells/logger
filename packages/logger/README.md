@@ -5,16 +5,16 @@ Structured logging with pluggable transports for Node and the browser.
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 [![Sponsor](https://img.shields.io/github/sponsors/PhillipAWells)](https://github.com/sponsors/PhillipAWells)
 
-Version 5.0.0 is not released yet.
+There is no stable release of 5.0.0 yet, only dev builds.
 
 > **This package does not redact secrets.** Passwords, tokens and personal data that you log are written in clear. Remove them before logging.
 
 ## Installation
 
-Once released:
+Install the dev build. Without `@dev` you get an empty placeholder until the first release.
 
 ```bash
-yarn add @pawells/logger
+yarn add @pawells/logger@dev
 ```
 
 The package is ESM only, has no runtime dependencies and supports Node.js 22 and later and current browsers.
